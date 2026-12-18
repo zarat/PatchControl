@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/PatchControl.Server/PatchControl.Server.csproj" />
+  <Project Path="src/PatchControl.Agent/PatchControl.Agent.csproj" />
+</Solution>

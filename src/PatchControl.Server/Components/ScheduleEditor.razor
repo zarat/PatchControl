@@ -1,0 +1,37 @@
+@using Microsoft.AspNetCore.Components
+@inject Store Store
+@inject DashboardRequest Session
+<div class="schedule-editor">
+<form method="post" action="/action">
+<input type="hidden" name="csrf" value="@Session.FormToken"/><input type="hidden" name="profile" value="@Schedule.Id"/><input type="hidden" name="node" value="@NodeId"/>
+@if(NodeId==Guid.Empty){<label>Profilname <input name="name" value="@Schedule.Name" required maxlength="100"/></label>}
+<label><input type="checkbox" name="prefetch" value="yes" checked="@Schedule.Prefetch"/> Automatischer Vorab-Download freigegebener Updates (inkl. Lizenzannahme)</label>
+<button name="action" value="profile-options">Speichern</button>
+</form>
+@foreach(var kind in new[]{"install","reboot"}){
+var windows=kind=="install"?Schedule.Install:Schedule.Reboot;
+<h3>@(kind=="install"?"Installationsfenster":"Neustartfenster")</h3>
+@if(windows.Count==0){<p class="muted">Keine Fenster – nur manuelle Ausführung.</p>}
+@foreach(var w in windows){
+<div class="window-row"><form method="post" action="/action">
+<input type="hidden" name="csrf" value="@Session.FormToken"/><input type="hidden" name="profile" value="@Schedule.Id"/><input type="hidden" name="node" value="@NodeId"/><input type="hidden" name="kind" value="@kind"/><input type="hidden" name="window" value="@w.Id"/>
+<label><input type="checkbox" name="enabled" value="yes" checked="@w.Enabled"/> Aktiv</label>
+@foreach(var d in Days){<label><input type="checkbox" name="days" value="@d" checked="@w.Days.Contains(d)"/> @DayNames[d]</label>}
+<label>Von <input type="time" name="start" value="@w.Start.ToString("HH:mm")" required/></label><label>Bis <input type="time" name="end" value="@w.End.ToString("HH:mm")" required/></label>
+<button name="action" value="profile-window-save">Speichern</button><button name="action" value="profile-window-delete" formnovalidate>Entfernen</button>
+</form></div>}
+<details><summary>+ Fenster hinzufügen</summary><form method="post" action="/action">
+<input type="hidden" name="csrf" value="@Session.FormToken"/><input type="hidden" name="profile" value="@Schedule.Id"/><input type="hidden" name="node" value="@NodeId"/><input type="hidden" name="kind" value="@kind"/>
+<label><input type="checkbox" name="enabled" value="yes"/> Aktiv</label>
+@foreach(var d in Days){<label><input type="checkbox" name="days" value="@d"/> @DayNames[d]</label>}
+<label>Von <input type="time" name="start" value="22:00" required/></label><label>Bis <input type="time" name="end" value="23:00" required/></label>
+<button name="action" value="profile-window-add">Hinzufügen</button></form></details>
+}
+<p class="muted">Aktive Installationsfenster erlauben die automatische Installation freigegebener Updates einschließlich Lizenzannahme. Aktive Neustartfenster erlauben Neustarts bei Bedarf. Alle Zeiten gelten in der Zeitzone des Management Servers: @TimeZoneInfo.Local.DisplayName. Ende vor Beginn bedeutet über Mitternacht.</p>
+</div>
+@code {
+ [Parameter,EditorRequired] public ScheduleProfile Schedule {get;set;}=default!;
+ [Parameter] public Guid NodeId {get;set;}
+ static readonly int[] Days={1,2,3,4,5,6,0};
+ static readonly string[] DayNames={"So","Mo","Di","Mi","Do","Fr","Sa"};
+}

@@ -1,0 +1,33 @@
+@using Microsoft.AspNetCore.Components
+@inject Store Store
+@inject DashboardRequest Session
+@foreach(var p in Store.ApprovalProfiles()){
+    var assigned=Nodes.Where(n=>Store.ApprovalAssignment(n.Report.Id)==p.Id).ToList();
+    <section><h2>@p.Name <small> · @assigned.Count Server · @(p.Enabled?"Aktiv":"Manuell")</small></h2>
+    <form method="post" action="/action">
+        <input type="hidden" name="csrf" value="@Session.FormToken"/><input type="hidden" name="approvalProfile" value="@p.Id"/>
+        <label>Name <input name="name" value="@p.Name" maxlength="100" required/></label><br/>
+        <label><input type="checkbox" name="enabled" value="yes" checked="@p.Enabled"/> Automatische Freigabe aktivieren</label><br/>
+        <label>Wartezeit ab erster Erkennung (Tage) <input type="number" name="delay" min="0" max="365" value="@p.DelayDays" required/></label><br/>
+        <label><input type="checkbox" name="all" value="yes" checked="@p.All"/> Alle bekannten Software-Klassifikationen</label>
+        <p class="muted">Alternativ einzelne Klassifikationen auswählen. Unbekannte Kategorien bleiben offen.</p>
+        <div class="toolbar">@foreach(var category in global::Store.Classifications){<label><input type="checkbox" name="categories" value="@category.Key" checked="@(p.Categories.Contains(category.Key,StringComparer.OrdinalIgnoreCase))"/> @category.Value</label>}</div>
+        <label><input type="checkbox" name="optional" value="yes" checked="@p.AllowOptional"/> Auch optionale Updates und erkennbare Vorschauupdates</label><br/>
+        <label><input type="checkbox" name="license" value="yes" checked="@p.LicenseAccepted"/> Erforderliche Lizenzannahme für automatisch freigegebene Updates bestätigen</label><br/>
+        <button name="action" value="approval-save">Speichern</button>
+    </form>
+    <h3>Server zuweisen</h3><p class="muted">Achtung: Bei aktiver Automatik und aktuell gültigem Installationsfenster kann ein Auftrag unmittelbar eingeplant werden. Bestehende manuelle Entscheidungen bleiben gültig.</p>
+    <form method="post" action="/action"><input type="hidden" name="csrf" value="@Session.FormToken"/><input type="hidden" name="approvalProfile" value="@p.Id"/>
+        @foreach(var n in Nodes.OrderBy(n=>n.Report.Host)){<label><input type="checkbox" name="servers" value="@n.Report.Id"/> @n.Report.Host @(assigned.Any(a=>a.Report.Id==n.Report.Id)?"(zugewiesen)":"")</label>}
+        <button name="action" value="approval-assign" disabled="@(Nodes.Count==0)">Ausgewählte zuweisen</button>
+    </form>
+    @if(assigned.Count>0){<form method="post" action="/action"><input type="hidden" name="csrf" value="@Session.FormToken"/><input type="hidden" name="approvalProfile" value="@p.Id"/>
+        @foreach(var n in assigned){<label><input type="checkbox" name="servers" value="@n.Report.Id"/> @n.Report.Host</label>}
+        <button name="action" value="approval-detach">Ausgewählte lösen</button></form>}
+    <div class="toolbar"><form method="post" action="/action"><input type="hidden" name="csrf" value="@Session.FormToken"/><input type="hidden" name="approvalProfile" value="@p.Id"/><label>Kopie <input name="name" value="@(p.Name+" – Kopie")" maxlength="100" required/></label><button name="action" value="approval-copy">Duplizieren</button></form>
+    <form method="post" action="/action"><input type="hidden" name="csrf" value="@Session.FormToken"/><input type="hidden" name="approvalProfile" value="@p.Id"/><button name="action" value="approval-delete" disabled="@(assigned.Count>0)">Profil löschen</button></form></div>
+    </section>
+}
+@code {
+    [Microsoft.AspNetCore.Components.Parameter] public List<Node> Nodes {get;set;}=new();
+}
